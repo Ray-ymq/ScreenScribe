@@ -66,21 +66,88 @@ struct MainWindowView: View {
     }
 
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("实时文稿")
-                    .font(.title2.bold())
-                Text(model.state == .finalizing ? "正在进行完整音频二次精转" : "实时文稿会在停止后由精转结果重新整理")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("实时文稿")
+                        .font(.title2.bold())
+                    Text(model.state == .finalizing ? "正在进行完整音频二次精转" : "实时文稿会在停止后由精转结果重新整理")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if model.state == .finalizing {
+                    ProgressView(value: model.finalizationProgress)
+                        .frame(width: 160)
+                }
             }
-            Spacer()
-            if model.state == .finalizing {
-                ProgressView(value: model.finalizationProgress)
-                    .frame(width: 160)
+
+            HStack(spacing: 10) {
+                sourceMenu
+                Spacer()
+                recordingControls
             }
         }
         .padding()
+    }
+
+    private var sourceMenu: some View {
+        Menu {
+            Button("整屏") { model.chooseSource(kind: .display) }
+            Button("单窗口") { model.chooseSource(kind: .window) }
+            Button("单应用") { model.chooseSource(kind: .application) }
+        } label: {
+            Label(model.selectedSource?.title ?? "选择捕获来源", systemImage: "rectangle.on.rectangle")
+        }
+        .disabled(model.state == .recording || model.state == .paused)
+    }
+
+    @ViewBuilder
+    private var recordingControls: some View {
+        switch model.state {
+        case .idle, .completed, .failed:
+            if model.isDefaultModelInstalled {
+                Button {
+                    model.start()
+                } label: {
+                    Label("开始录音", systemImage: "record.circle")
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                Button {
+                    openSettings()
+                } label: {
+                    Label("下载模型后录音", systemImage: "arrow.down.circle")
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        case .preparing:
+            ProgressView("准备录音…")
+        case .recording:
+            Button {
+                model.pause()
+            } label: {
+                Label("暂停", systemImage: "pause.circle")
+            }
+            Button(role: .destructive) {
+                model.stop()
+            } label: {
+                Label("停止录音", systemImage: "stop.circle")
+            }
+        case .paused:
+            Button {
+                model.resume()
+            } label: {
+                Label("继续录音", systemImage: "play.circle")
+            }
+            Button(role: .destructive) {
+                model.stop()
+            } label: {
+                Label("停止录音", systemImage: "stop.circle")
+            }
+        case .finalizing:
+            ProgressView("整理文稿…")
+        }
     }
 
     @ViewBuilder

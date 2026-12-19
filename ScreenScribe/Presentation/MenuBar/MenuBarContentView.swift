@@ -48,7 +48,7 @@ struct MenuBarContentView: View {
         switch model.state {
         case .idle, .completed, .failed:
             if model.isDefaultModelInstalled {
-                Button("开始") { model.start() }
+                Button("开始录音") { model.start() }
             } else {
                 Button("下载默认模型…") { openSettings() }
             }
